@@ -47,7 +47,7 @@ La aplicación replica y automatiza el sistema de cálculo anual ponderado por t
 
 1. Clonar el repositorio:
    ```bash
-   git clone [https://github.com/TU_USUARIO/control-faltas.git](https://github.com/TU_USUARIO/control-faltas.git)
+   git clone [https://github.com/PabloMateosP/control-faltas.git](https://github.com/PabloMateosP/control-faltas.git)
    cd control-faltas
    ```
 
