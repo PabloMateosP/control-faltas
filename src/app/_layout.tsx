@@ -1,18 +1,27 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { Stack } from 'expo-router';
+import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
+import { SCHEMA_SQL } from '../db/schema';
+import { seedInitialCourseIfEmpty } from '../db/seedAsir';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+async function initDatabase(db: SQLiteDatabase) {
+  await db.execAsync(SCHEMA_SQL);
+  await seedInitialCourseIfEmpty(db);
+}
 
-SplashScreen.preventAutoHideAsync();
-
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <SQLiteProvider databaseName="control_faltas.db" onInit={initDatabase}>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="modulo/[id]"
+          options={{
+            headerShown: true,
+            title: 'Faltas del módulo',
+            headerBackTitle: 'Resumen',
+          }}
+        />
+      </Stack>
+    </SQLiteProvider>
   );
 }
