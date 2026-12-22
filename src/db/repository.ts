@@ -147,6 +147,7 @@ export async function updateCourseSettings(
   db: SQLiteDatabase,
   courseId: number,
   patch: {
+    name?: string;
     startDate: string;
     endDate: string;
     defaultThreshold: number;
@@ -155,8 +156,13 @@ export async function updateCourseSettings(
 ): Promise<void> {
   await db.runAsync(
     `UPDATE courses
-     SET start_date = ?, end_date = ?, default_threshold = ?, use_fixed_hours = ?
+     SET name = COALESCE(?, name),
+         start_date = ?,
+         end_date = ?,
+         default_threshold = ?,
+         use_fixed_hours = ?
      WHERE id = ?`,
+    patch.name ?? null,
     patch.startDate,
     patch.endDate,
     patch.defaultThreshold,
@@ -229,4 +235,72 @@ export async function setSetting(
 
 export async function deleteSetting(db: SQLiteDatabase, key: string): Promise<void> {
   await db.runAsync('DELETE FROM app_settings WHERE key = ?', key);
+}
+
+export async function addModule(
+  db: SQLiteDatabase,
+  payload: {
+    courseId: number;
+    code: string;
+    fullName: string;
+    aliases: string;
+    fixedHours: number;
+    thresholdOverride: number | null;
+  }
+): Promise<number> {
+  const res = await db.runAsync(
+    `INSERT INTO modules (course_id, code, full_name, aliases, fixed_hours, threshold_override)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    payload.courseId,
+    payload.code,
+    payload.fullName,
+    payload.aliases,
+    payload.fixedHours,
+    payload.thresholdOverride
+  );
+  return res.lastInsertRowId;
+}
+
+export async function updateModuleDetails(
+  db: SQLiteDatabase,
+  payload: {
+    id: number;
+    code: string;
+    fullName: string;
+    aliases: string;
+    fixedHours: number;
+    thresholdOverride: number | null;
+  }
+): Promise<void> {
+  await db.runAsync(
+    `UPDATE modules
+     SET code = ?, full_name = ?, aliases = ?, fixed_hours = ?, threshold_override = ?
+     WHERE id = ?`,
+    payload.code,
+    payload.fullName,
+    payload.aliases,
+    payload.fixedHours,
+    payload.thresholdOverride,
+    payload.id
+  );
+}
+
+export async function deleteModule(db: SQLiteDatabase, moduleId: number): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM absences WHERE module_id = ?', moduleId);
+    await db.runAsync('DELETE FROM schedule_slots WHERE module_id = ?', moduleId);
+    await db.runAsync('DELETE FROM modules WHERE id = ?', moduleId);
+  });
+}
+
+export async function deleteAllModules(db: SQLiteDatabase, courseId: number): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM absences WHERE course_id = ?', courseId);
+    await db.runAsync(
+      `DELETE FROM schedule_slots
+       WHERE period_id IN (SELECT id FROM schedule_periods WHERE course_id = ?)`,
+      courseId
+    );
+    await db.runAsync('DELETE FROM modules WHERE course_id = ?', courseId);
+  });
 }

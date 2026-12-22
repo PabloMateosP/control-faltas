@@ -21,8 +21,12 @@ export default function RegistroScreen() {
     setCourseId(bundle.course.id);
     setModules(bundle.modules);
     setAbsences(bundle.absences);
-    if (!selectedModId && bundle.modules.length > 0) setSelectedModId(bundle.modules[0].id);
-  }, [db, selectedModId]);
+    setSelectedModId((prev) =>
+      prev !== null && bundle.modules.some((m) => m.id === prev)
+        ? prev
+        : (bundle.modules[0]?.id ?? null)
+    );
+  }, [db]);
 
   useFocusEffect(
     useCallback(() => {
